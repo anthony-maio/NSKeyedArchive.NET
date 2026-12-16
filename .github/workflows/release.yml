@@ -38,7 +38,9 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          dotnet pack -c Release -p:Version="$version" -p:PackageVersion="$version" -o nupkg
+          # Keep GitVersion.MsBuild from overwriting the version selected by the tag.
+          dotnet pack -c Release -p:UpdateVersionProperties=false \
+            -p:Version="$version" -p:PackageVersion="$version" -o nupkg
           test -f "nupkg/NSKeyedArchive.$version.nupkg"
 
       - name: Publish to NuGet
