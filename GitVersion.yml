@@ -1,12 +1,12 @@
 # Version: 1.0.0
 # Date: 2024-12-21
 # Features:
-# - Main branch continuous delivery configuration
+# - Main branch versioning
 # - Feature branch versioning
 # - Support for conventional commits
 # - Improved version calculation for development branches
 
-mode: ContinuousDelivery
+mode: ManualDeployment
 major-version-bump-message: "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([\\w\\s-]*\\))?(!:|:.*\\n\\n.*BREAKING CHANGE:\\s.*)$"
 minor-version-bump-message: "^(feat)(\\([\\w\\s-]*\\))?:"
 patch-version-bump-message: "^(build|chore|ci|docs|fix|perf|refactor|revert|style|test)(\\([\\w\\s-]*\\))?:"
@@ -14,19 +14,21 @@ patch-version-bump-message: "^(build|chore|ci|docs|fix|perf|refactor|revert|styl
 branches:
   main:
     regex: ^main$
-    mode: ContinuousDelivery
-    tag: ''
+    # GitVersion 6 adds a numeric prerelease suffix in ManualDeployment mode.
+    mode: ContinuousDeployment
+    label: ''
     increment: Patch
-    prevent-increment-of-merged-branch-version: true
+    prevent-increment:
+      of-merged-branch: true
     track-merge-target: false
     tracks-release-branches: false
     is-release-branch: true
 
- # Catch-all configuration for any other branch
+  # Catch-all configuration for any other branch
   feature:
-    regex: ^.*$
-    mode: ContinuousDeployment
-    tag: alpha.{BranchName}
+    regex: ^(?!main$)(?<BranchName>.+)$
+    mode: ContinuousDelivery
+    label: alpha.{BranchName}
     increment: Inherit
     track-merge-target: true
     tracks-release-branches: false
