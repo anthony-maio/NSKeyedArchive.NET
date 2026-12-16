@@ -1,81 +1,61 @@
-# Version: 1.0.0
-# Date: 2024-12-21
-# Purpose: Handles NuGet package publishing and GitHub releases
-# Triggers: 
-# - Push to main branch
-# - Version tags
-# - Manual workflow dispatch
-
 name: Release
 
 on:
-  # Trigger on main branch pushes
   push:
-    branches:
-      - main
     tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
-     
-defaults:
-  run:
-    working-directory: ./src/NSKeyedArchive
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   release:
+    if: github.ref_type == 'tag' && github.event.created && !github.event.deleted
     runs-on: ubuntu-22.04
-    
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: ./src/NSKeyedArchive
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          
+          persist-credentials: false
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-          
+
       - name: Setup GitVersion
-        uses: gittools/actions/gitversion/setup@v3.0
+        uses: gittools/actions/gitversion/setup@v3.1.11
         with:
           versionSpec: 5.x
-          
+
       - name: Execute GitVersion
-        id: gitversion
-        uses: gittools/actions/gitversion/execute@v3.0.0
-        
-      # Pack NuGet package with determined version
-      - name: Pack
+        uses: gittools/actions/gitversion/execute@v3.1.11
+
+      - name: Pack the tagged version
+        shell: bash
         run: |
-          dotnet pack  \
-            -c Release \
-            /p:Version=${{ steps.gitversion.outputs.semVer }} \
-            -o nupkg
-            
-      # Generate release notes from commits
-      - name: Generate Release Notes
-        run: |
-          echo "# Release ${{ steps.gitversion.outputs.semVer }}" > RELEASE_NOTES.md
-          echo "" >> RELEASE_NOTES.md
-          echo "## Changes in this release" >> RELEASE_NOTES.md
-          git log $(git describe --tags --abbrev=0 2>/dev/null || echo HEAD^)..HEAD --pretty=format:"* %s" >> RELEASE_NOTES.md
-          
-      # Publish to NuGet if:
-      # 1. We're on main branch OR
-      # 2. This is a tagged release OR
-      # 3. This is a manual production release
+          version="${GITHUB_REF_NAME#v}"
+          # Keep GitVersion.MsBuild from overwriting the version selected by the tag.
+          dotnet pack -c Release -p:UpdateVersionProperties=false \
+            -p:Version="$version" -p:PackageVersion="$version" -o nupkg
+          test -f "nupkg/NSKeyedArchive.$version.nupkg"
+
       - name: Publish to NuGet
-        run: |
-          dotnet nuget push "./nupkg/*.nupkg" \
-            -k ${{ secrets.NUGET_API_KEY }} \
-            -s https://api.nuget.org/v3/index.json
-            
-      # Create GitHub Release for tagged versions
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
-          gh release create "${GITHUB_REF#refs/tags/}" \
-            --title "Release ${{ steps.gitversion.outputs.semVer }}" \
-            --notes-file RELEASE_NOTES.md \
-            ./nupkg/*.nupkg
+          dotnet nuget push "nupkg/NSKeyedArchive.${GITHUB_REF_NAME#v}.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag --generate-notes \
+            --title "Release ${GITHUB_REF_NAME#v}" \
+            "nupkg/NSKeyedArchive.${GITHUB_REF_NAME#v}.nupkg"
