@@ -11,7 +11,7 @@
     <PackageProjectUrl>https://github.com/anthony-maio/NSKeyedArchive.NET</PackageProjectUrl>
     <RepositoryUrl>https://github.com/anthony-maio/NSKeyedArchive.NET</RepositoryUrl>
     <PackageTags>plist;propertylist;apple;macos;nsarchiver;nsplist</PackageTags>
-        <Version>$(GitVersion_NuGetVersion)</Version>
+        <Version>$(GitVersion_SemVer)</Version>
         <AssemblyVersion>$(GitVersion_AssemblySemVer)</AssemblyVersion>
         <FileVersion>$(GitVersion_AssemblySemFileVer)</FileVersion>
         <InformationalVersion>$(GitVersion_InformationalVersion)</InformationalVersion>
@@ -25,6 +25,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All"/>
-    <PackageReference Include="GitVersion.MsBuild" Version="5.12.0" PrivateAssets="all"/>
+    <PackageReference Include="GitVersion.MsBuild" Version="6.0.5" PrivateAssets="all"/>
   </ItemGroup>
 </Project>
