@@ -27,12 +27,12 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Setup GitVersion
-        uses: gittools/actions/gitversion/setup@v3.1.11
+        uses: gittools/actions/gitversion/setup@v5.0.0
         with:
           versionSpec: 6.0.5
 
       - name: Execute GitVersion
-        uses: gittools/actions/gitversion/execute@v3.1.11
+        uses: gittools/actions/gitversion/execute@v5.0.0
 
       - name: Pack the tagged version
         shell: bash
